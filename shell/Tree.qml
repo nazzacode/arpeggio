@@ -11,6 +11,10 @@ Singleton {
     readonly property int delay: data.delay
     readonly property var root_: ({ d: "leader", kids: data.tree })
 
+    // the first leader key as caps: "SUPER + space" → [Super] [␣]
+    readonly property var leader: (data.leader ?? "SUPER + space").split("+").map(s => s.trim()).map((s, i, a) => ({
+        text: i < a.length - 1 ? s.slice(0, 1) + s.slice(1).toLowerCase() : s.toLowerCase() === "space" ? "␣" : s, dim: i < a.length - 1 }))
+
     function at(path) {
         let n = root_;
         for (const k of path) { n = (n.kids ?? []).find(x => x.k === k); if (!n) return null; }

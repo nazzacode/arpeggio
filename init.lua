@@ -102,6 +102,28 @@ M.view = function(nodes, prefix)
   return out
 end
 
+-- chord names → Hyprland key names, which the sheet's keyboard view uses
+local XKB = { ["["] = "bracketleft", ["]"] = "bracketright", [","] = "comma", ["."] = "period", ["-"] = "minus", ["="] = "equal", ["/"] = "slash",
+  [";"] = "semicolon", ["'"] = "apostrophe", ["\\"] = "backslash", ["`"] = "grave", RET = "Return", ESC = "Escape", TAB = "Tab", SPC = "space", BS = "BackSpace" }
+
+-- M-h "focus left", M-j "focus down" … in one menu → one row "focus" on hjkl: the sheet shows one habit, not four facts
+local function fold(rows)
+  local at, gone, out = {}, {}, {}
+  local id = function(r, k) return r.group .. "|" .. r.binds[1].mods .. "|" .. k end
+  for _, r in ipairs(rows) do at[id(r, r.binds[1].key)] = r end
+  for _, r in ipairs(rows) do
+    local word = r.binds[1].key == "h" and r.label:match("^%S+")
+    local fam = { r, at[id(r, "j")], at[id(r, "k")], at[id(r, "l")] }
+    for i = 1, 4 do word = word and fam[i] and fam[i].label:match("^%S+") == word and word end
+    if word then
+      local binds = {}
+      for i, m in ipairs(fam) do binds[i] = { mods = m.binds[1].mods, key = m.binds[1].key, label = word }; gone[m] = i > 1 end
+      out[#out + 1] = { group = r.group, keys = binds[1].mods .. "-hjkl", label = word, desc = word, tier = 1, cat = "", submap = "", binds = binds }
+    elseif not gone[r] then out[#out + 1] = r end
+  end
+  return out
+end
+
 -- key sheet rows from the tree's chords: one group per menu. "M-S-f" → { mods = "M-S", key = "f" }
 M.chords = function(tree)
   local rows = {}
@@ -111,12 +133,12 @@ M.chords = function(tree)
       elseif n.chord then
         local mods, key = n.chord:match("^(.*)%-(.[^-]*)$") -- "M-A--" → M-A, -
         rows[#rows + 1] = { group = group, keys = n.chord, label = n[2], desc = n[2], tier = 1, cat = "", submap = "",
-          binds = { { mods = mods or "", key = key or n.chord, label = n[2] } } }
+          binds = { { mods = mods or "", key = XKB[key] or key or n.chord, label = n[2] } } }
       end
     end
   end
   walk(tree, "general")
-  return rows
+  return fold(rows)
 end
 
 -- write only on change (runs on every reload; the popup watches these files)
@@ -146,7 +168,8 @@ M.new = function(ctx)
     return "qs ipc -p " .. q(SHELL) .. " call arpeggio " .. fn .. " " .. table.concat(args, " ")
   end
   -- [q]: else pgrep matches the sh -c running this very line and the popup never starts
-  A.ensure = "pgrep -f " .. q("[q](uickshell|s) -p " .. SHELL) .. " >/dev/null || ARPEGGIO_STATE=" .. q(STATE) .. " qs -p " .. q(SHELL) .. " -n -d"
+  -- config.reloaded also fires before the display is up: a popup started then dies, and its corpse passes for a running one
+  A.ensure = "test -S \"$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY\" || exit 0; pgrep -f " .. q("[q](uickshell|s) -p " .. SHELL) .. " >/dev/null || ARPEGGIO_STATE=" .. q(STATE) .. " qs -p " .. q(SHELL) .. " -n -d"
 
   -- tree: opts.tree (path, table or function) → ~/.config/hypr/arpeggio-tree.lua → the bundled one
   local helpers = {
@@ -218,7 +241,8 @@ M.new = function(ctx)
   A.apply = function(opts)
     opts = opts or {}
     define("", nil, A.tree)
-    write(STATE, "tree.json", enc({ delay = opts.delay or ctx.delay or 500, tree = M.view(A.tree), theme = ctx.theme }) .. "\n")
+    write(STATE, "tree.json", enc({ delay = opts.delay or ctx.delay or 500, tree = M.view(A.tree), theme = ctx.theme,
+      leader = type(ctx.leader) == "table" and ctx.leader[1] or ctx.leader }) .. "\n")
     if ctx.keys ~= false then write(STATE, "keys.json", enc({ kb = ctx.kb or "us", rows = ctx.keys or M.chords(A.tree) }) .. "\n") end
     if not exists(LOG) then os.rename(STATE .. "/apgo-usage.log", LOG) end -- history from before the rename
     arpeggio = A -- global: popup clicks and search call arpeggio.run("w/f") through hyprctl dispatch

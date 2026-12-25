@@ -49,6 +49,7 @@ require("arpeggio").setup({ terminal = "foot", leader = { "SUPER + space", "XF86
 - `.` repeats the last action.
 - A menu marked `↻` is sticky: it stays open so you can press `k k k` for volume.
 - If an entry also has a direct shortcut, the menu shows it, and running the entry reminds you of it.
+- `arpeggio.sheet()` opens a cheat sheet. Type to filter it. With only a few direct shortcuts it lists the menus; as you add shortcuts it shows those, and `Tab` draws them on a keyboard. Bind it: `hl.bind("SUPER + slash", function() arpeggio.sheet() end)`.
 - If a command fails, the pill turns red and shows the first line of the error.
 
 ## Your menu
@@ -99,7 +100,7 @@ All optional, passed to `setup`.
 | `state_dir` | `~/.local/state/arpeggio` | usage log and the data the popup reads |
 | `popup`, `rules` | `true` | `false` to start the popup, or set its blur rule, yourself |
 
-From Lua: `arpeggio.open()`, `arpeggio.open("w")`, `arpeggio.run("w/f")`, `arpeggio.search()`, `arpeggio.sheet()` (a list of every shortcut). `apgo` is a short name for the same table.
+From Lua: `arpeggio.open()`, `arpeggio.open("w")`, `arpeggio.run("w/f")`, `arpeggio.search()`, `arpeggio.sheet()`. `apgo` is a short name for the same table.
 
 `bin/arpeggio-stats 30` lists what you used most in the last 30 days, which tells you what deserves a direct shortcut.
 

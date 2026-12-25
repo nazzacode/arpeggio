@@ -55,7 +55,12 @@ local read = function(f) local h = assert(io.open(tmp .. "/" .. f)); local s = h
 assert(read("tree.json"):find('"delay":200', 1, true) and read("tree.json"):find('"p":"g/v/k"', 1, true), "popup data"); n = n + 1
 assert(read("keys.json"):find('"key":"x","label":"shell","mods":"M-S"', 1, true), "sheet rows from chords"); n = n + 1
 eq(select(2, read("usage.log"):gsub("\n", "")), 5, "usage log: one line per run")
-eq(M.chords({ { "a", "b", "c", chord = "M-A--" } })[1].binds[1].key, "-", "chord ending in -")
+eq(M.chords({ { "a", "b", "c", chord = "M-A--" } })[1].binds[1].key, "minus", "chord ending in -")
+local hjkl = M.chords({ { "w", "window", { { "h", "focus left", "x", chord = "M-h" }, { "j", "focus down", "x", chord = "M-j" },
+  { "k", "focus up", "x", chord = "M-k" }, { "l", "focus right", "x", chord = "M-l" }, { "f", "fullscreen", "x", chord = "M-f" } } } })
+eq(#hjkl, 2, "hjkl folds into one row")
+eq(hjkl[1].keys .. " " .. hjkl[1].label .. " " .. #hjkl[1].binds, "M-hjkl focus 4", "folded row")
+eq(#M.chords({ { "w", "window", { { "h", "focus left", "x", chord = "M-h" }, { "j", "focus down", "x", chord = "M-j" } } } }), 2, "half a family stays apart")
 local _, clash = M.index({ { "a", "one", "x" }, { "a", "two", "y" } }); eq(clash[1], "a", "clash found")
 
 -- shipped trees: load, no clashes, every submap opens; the old calling form still works

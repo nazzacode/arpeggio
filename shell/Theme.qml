@@ -18,6 +18,8 @@ Singleton {
     readonly property color bad: own.bad ?? c.error ?? "#f2b8b5"
     readonly property string mono: own.mono ?? "JetBrainsMono Nerd Font"
     readonly property string ui: own.ui ?? "Inter"
+    readonly property color soft: Qt.tint(fg2, Qt.rgba(fg.r, fg.g, fg.b, 0.5)) // second voice on text-heavy cards
+    function wash(a) { return Qt.rgba(fg.r, fg.g, fg.b, a); } // neutral fill, right in light and dark
     readonly property int size: own.size ?? 15
 
     FileView {

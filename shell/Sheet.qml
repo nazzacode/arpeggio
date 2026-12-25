@@ -1,6 +1,6 @@
-// M-/ key sheet: one frosted column on the right edge, popup-styled. Groups from keys.json + leader top level.
-// Keyboard: exclusive only while open (like the old cheatsheet) · Esc / M-/ / click outside / workspace switch = close
-// j k ↑ ↓ PgUp PgDn g G scroll when it doesn't fit.
+// key sheet. First view = the grammar (SheetOverview); Tab = keyboard (SheetBoard); typing = filter (SheetFind).
+// Hold Shift / Ctrl → that role lights up. Keyboard is exclusive only while open.
+// Close: Esc (clears a filter first) · the sheet's own shortcut · click outside · workspace switch · leader
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -8,7 +8,14 @@ import Quickshell.Wayland
 PanelWindow {
     id: w
     property bool open: false
+    property string query: ""
+    property bool board: false
+    property string held: ""  // layer under the held modifier
+    property string hover: "" // layer under the mouse
+    readonly property string role: held || hover
     signal dismiss()
+
+    onOpenChanged: { query = ""; board = false; held = ""; hover = ""; }
 
     visible: open
     color: "transparent"
@@ -18,17 +25,8 @@ PanelWindow {
     WlrLayershell.namespace: "arpeggio:sheet"
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    readonly property var leader: ({
-        name: "Leader · ␣",
-        rows: Tree.sorted(Tree.data.tree).map(n => ({
-            keys: "␣ " + (n.k === "space" ? "␣" : n.k === "Return" ? "⏎" : n.k),
-            label: n.kids ? "+" + n.d : n.d, tier: n.kids ? 1 : 2 }))
-    })
-    readonly property var groups: [...KeyData.groups, leader]
-
-    readonly property int px: Theme.size + 1
-    FontMetrics { id: fm; font { family: Theme.mono; pixelSize: w.px; weight: Font.Medium } }
-    readonly property real keyW: Math.min(15, groups.reduce((m, g) => g.rows.reduce((n, r) => Math.max(n, r.keys.length), m), 4)) * fm.averageCharacterWidth
+    // one unit for every size: grows with the screen, always fits it
+    readonly property real u: Math.max(0.7, Math.min(1.5, width / 1300, height / 850))
 
     MouseArea { anchors.fill: parent; onClicked: w.dismiss() }
 
@@ -36,86 +34,80 @@ PanelWindow {
         anchors.fill: parent
         focus: w.open
         Keys.onPressed: ev => {
-            const step = 60, page = flick.height * 0.8;
-            const k = ev.key;
-            if (k === Qt.Key_Escape || k === Qt.Key_Slash || k === Qt.Key_Question || k === Qt.Key_Q) w.dismiss();
-            else if (k === Qt.Key_J || k === Qt.Key_Down) flick.by(step);
-            else if (k === Qt.Key_K || k === Qt.Key_Up) flick.by(-step);
-            else if (k === Qt.Key_PageDown || k === Qt.Key_Space || k === Qt.Key_D) flick.by(page);
-            else if (k === Qt.Key_PageUp || k === Qt.Key_U) flick.by(-page);
-            else if (k === Qt.Key_G) flick.by(ev.modifiers & Qt.ShiftModifier ? 1e6 : -1e6);
+            const k = ev.key, ctrl = ev.modifiers & Qt.ControlModifier;
             ev.accepted = true;
+            if (k === Qt.Key_Shift) w.held = "M-S";
+            else if (k === Qt.Key_Control) w.held = "M-C";
+            else if (k === Qt.Key_Escape) { if (w.query) w.query = ""; else w.dismiss(); }
+            else if (k === Qt.Key_Tab || k === Qt.Key_Backtab) { w.query = ""; w.board = !w.board && !KeyData.sparse; }
+            else if (k === Qt.Key_Backspace) w.query = ctrl ? "" : w.query.slice(0, -1);
+            else if (ctrl && k === Qt.Key_U) w.query = "";
+            else if (!ctrl && !(ev.modifiers & Qt.MetaModifier) && /^[^\x00-\x1f\x7f]$/.test(ev.text) && (w.query || ev.text !== " ")) w.query += ev.text;
+        }
+        Keys.onReleased: ev => {
+            if (ev.key === Qt.Key_Shift) w.held = ev.modifiers & Qt.ControlModifier ? "M-C" : "";
+            else if (ev.key === Qt.Key_Control) w.held = ev.modifiers & Qt.ShiftModifier ? "M-S" : "";
         }
     }
 
     Glass {
         id: card
         tint: 0.88
-        anchors { right: parent.right; top: parent.top; rightMargin: 16; topMargin: 56 }
-        width: col.width + 44
-        height: Math.min(col.height + 28, parent.height - 56 - 16)
+        anchors.centerIn: parent
+        width: 1180 * w.u
+        height: body.y + body.height + foot.height + 34 * w.u
         MouseArea { anchors.fill: parent } // eat clicks: only outside closes
 
-        Flickable {
-            id: flick
-            x: 22; y: 14
-            width: col.width
-            height: card.height - 28
-            contentHeight: col.height
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            function by(dy) { contentY = Math.max(0, Math.min(contentHeight - height, contentY + dy)); }
-
-            Column {
-                id: col
-                spacing: 0
-                Repeater {
-                    model: w.groups
-                    Column {
-                        id: grp
-                        required property var modelData
-                        required property int index
-                        spacing: 1
-                        Text {
-                            text: grp.modelData.name
-                            topPadding: grp.index ? 16 : 2
-                            bottomPadding: 4
-                            font { family: Theme.ui; pixelSize: w.px - 3; weight: Font.DemiBold; capitalization: Font.AllUppercase; letterSpacing: 0.8 }
-                            color: Theme.fg2
-                        }
-                        Repeater {
-                            model: grp.modelData.rows
-                            Row {
-                                required property var modelData
-                                spacing: 14
-                                topPadding: 2; bottomPadding: 2
-                                Text {
-                                    width: w.keyW
-                                    text: modelData.keys.replace(/ \/ /g, "/") // long chords wrap, never elide
-                                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-                                    font { family: Theme.mono; pixelSize: w.px; weight: Font.Medium }
-                                    color: Theme.fg // accent only marks focus/selection (theme rule)
-                                }
-                                Text {
-                                    width: Math.min(implicitWidth, 360)
-                                    text: modelData.label
-                                    elide: Text.ElideRight
-                                    font { family: Theme.ui; pixelSize: w.px }
-                                    color: modelData.tier === 1 ? Theme.fg : Theme.fg2
-                                }
-                            }
-                        }
-                    }
-                }
+        Item {
+            id: body // every view shares the overview's box, so nothing jumps
+            x: 36 * w.u; y: 30 * w.u
+            width: card.width - 2 * x
+            height: over.height
+            SheetOverview {
+                id: over
+                width: parent.width
+                visible: !w.query && !w.board
+                u: w.u; role: w.role
+                onHovered: l => w.hover = l
             }
+            SheetBoard {
+                width: parent.width
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !w.query && w.board
+                u: w.u; role: w.held; room: parent.height
+            }
+            SheetFind { anchors.fill: parent; visible: !!w.query; u: w.u; query: w.query }
         }
 
-        Rectangle { // scroll hint: thin rail, only when it overflows
-            visible: flick.contentHeight > flick.height
-            x: card.width - 7; width: 2; radius: 1
-            y: 14 + flick.visibleArea.yPosition * flick.height
-            height: flick.visibleArea.heightRatio * flick.height
-            color: Qt.rgba(Theme.dim.r, Theme.dim.g, Theme.dim.b, 0.5)
+        Item {
+            id: foot
+            x: body.x; width: body.width; height: 30 * w.u
+            anchors { bottom: parent.bottom; bottomMargin: 12 * w.u }
+            component Hint: Text {
+                anchors.verticalCenter: parent.verticalCenter
+                font { family: Theme.ui; pixelSize: Math.round(13 * w.u) }
+                color: Theme.soft
+            }
+            Hint {
+                visible: !w.query
+                text: "type to filter"
+            }
+            Hint {
+                visible: !w.query && !!KeyData.rescue
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: KeyData.rescue ? KeyData.rescue.label + "   " + KeyData.rescue.keys.replace("C-A-Backspace", "Ctrl + Alt + ⌫") : ""
+            }
+            Row {
+                visible: !!w.query
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 2
+                Text { text: w.query; font { family: Theme.mono; pixelSize: Math.round(16 * w.u); weight: Font.Medium } color: Theme.fg }
+                Rectangle { width: 2; height: 18 * w.u; anchors.verticalCenter: parent.verticalCenter; color: Theme.accent }
+            }
+            Hint {
+                anchors.right: parent.right
+                text: w.query ? "esc clear" : (KeyData.sparse ? "" : (w.board ? "tab list" : "tab keyboard") + "   ·   ") + (KeyData.nouns.length ? "hold shift or ctrl   ·   " : "") + "esc close"
+            }
         }
     }
 }

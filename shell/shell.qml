@@ -36,6 +36,7 @@ ShellRoot {
         win.screen = Quickshell.screens.find(s => s.name === mon) ?? Quickshell.screens[0];
     }
     function begin() {
+        root.sheetOpen = false; // the leader takes over from the sheet
         if (!root.open) { root.shown = Tree.delay <= 0; delay.restart(); toFocused(); }
         root.open = true;
     }
