@@ -2,8 +2,7 @@
 
 A leader key for Hyprland: tap Super, type a letter or two, and run anything on the desktop. If you forget the letters, wait and the menu shows them.
 
-<!-- demo: tap Super, `w`, `f`; then pause at `w` and the panel opens (docs/demo.gif) -->
-![The window menu open at the bottom of the screen](docs/menu.png)
+![Tapping Super opens a menu; o, p opens a painting; w, f maximises it, and the popup teaches Super+F; a sheet lists every key](docs/demo.webp)
 
 ## Install
 

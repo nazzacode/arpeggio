@@ -56,7 +56,7 @@ Column {
                                 }
                                 Text { // also has a direct shortcut
                                     anchors.baseline: label.baseline
-                                    text: row.modelData.chord
+                                    text: Tree.plain(row.modelData.chord)
                                     font { family: Theme.mono; pixelSize: Math.round(12 * m.u) }
                                     color: Theme.soft
                                 }

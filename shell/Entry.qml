@@ -38,7 +38,7 @@ Item {
         }
         Text {
             visible: !!e.node.chord
-            text: e.node.chord ?? ""
+            text: Tree.plain(e.node.chord)
             leftPadding: 4
             font { family: Theme.mono; pixelSize: Theme.size - 3 }
             color: Qt.rgba(Theme.dim.r, Theme.dim.g, Theme.dim.b, 0.65)

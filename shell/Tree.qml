@@ -15,6 +15,13 @@ Singleton {
     readonly property var leader: (data.leader ?? "SUPER + space").split("+").map(s => s.trim()).map((s, i, a) => ({
         text: i < a.length - 1 ? s.slice(0, 1) + s.slice(1).toLowerCase() : s.toLowerCase() === "space" ? "␣" : s, dim: i < a.length - 1 }))
 
+    // "M-S-x" → "Super+Shift+X", for people who don't read Emacs
+    function plain(chord) {
+        const m = (chord ?? "").match(/^((?:[MSCA]-)*)(.+)$/), names = { M: "Super", S: "Shift", C: "Ctrl", A: "Alt" },
+            keys = { RET: "Return", ESC: "Esc", TAB: "Tab", SPC: "Space", BS: "Backspace" };
+        return m ? [...m[1].split("-").filter(Boolean).map(x => names[x]), /^[a-z]$/.test(m[2]) ? m[2].toUpperCase() : keys[m[2]] ?? m[2]].join("+") : "";
+    }
+
     function at(path) {
         let n = root_;
         for (const k of path) { n = (n.kids ?? []).find(x => x.k === k); if (!n) return null; }

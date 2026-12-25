@@ -60,7 +60,7 @@ ShellRoot {
     component Ipc: IpcHandler {
         function ran(p: string): void {
             const n = Tree.at(p.split("/"));
-            if (n?.chord) root.flash("␣ " + p.split("/").join(" ") + "  →  " + n.d + "   ·   faster: " + n.chord, false);
+            if (n?.chord) root.flash("␣ " + p.split("/").join(" ") + "  →  " + n.d + "   ·   faster: " + Tree.plain(n.chord), false);
         }
         function fail(desc: string, msg: string): void { root.flash("✕ " + desc + ":  " + msg, true); }
         function search(): void { root.searching = true; root.query = ""; root.sel = 0; root.shown = true; root.open = true; root.toFocused(); }
