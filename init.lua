@@ -246,7 +246,7 @@ M.setup = function(opts)
   end
   if #A.clashes > 0 then
     hl.on("config.reloaded", function()
-      hl.notification.create({ text = "arpeggio: key used twice: " .. table.concat(A.clashes, ", "), duration = 6000 })
+      hl.notification.create({ text = "arpeggio: key used twice: " .. table.concat(A.clashes, ", "), timeout = 6000 })
     end)
   end
   return A

@@ -121,7 +121,7 @@ Every menu is a Hyprland submap, so Hyprland handles the keys and nothing can la
 | `bin/` | `arpeggio-run` (reports failed commands), `arpeggio-app`, `arpeggio-stats` |
 | `tests/` | `lua tests/engine_test.lua .`, or `nix flake check` |
 
-If something is wrong: `journalctl --user -t arpeggio` has failed commands, and `qs log -p ~/.config/hypr/arpeggio/shell` has the popup's log.
+If something is wrong: `journalctl -t arpeggio` has failed commands, and `qs log -p ~/.config/hypr/arpeggio/shell` has the popup's log.
 
 ## Credits
 
