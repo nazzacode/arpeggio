@@ -1,12 +1,12 @@
 pragma Singleton
-// keys.json (dotfiles/hypr/keys.lua, rewritten on every Hyprland reload) → sheet groups, file order
+// keys.json (written by init.lua on every Hyprland reload) → sheet groups, file order
 import QtQuick
 import Quickshell
 import Quickshell.Io
 
 Singleton {
     id: root
-    readonly property string file: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/apgo/keys.json"
+    readonly property string file: (Quickshell.env("ARPEGGIO_STATE") || (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/arpeggio") + "/keys.json"
     property var data: ({ kb: "us", rows: [] })
 
     // [{ name, rows: [{ keys, label, tier }] }] · first-seen group order
@@ -20,12 +20,16 @@ Singleton {
         return out;
     }
 
+    // missing at start (fresh state dir) → inotify has nothing to watch; poll until it appears
+    Timer { id: retry; interval: 1000; onTriggered: view.reload() }
     FileView {
+        id: view
         path: root.file
         watchChanges: true
         onFileChanged: reload()
+        onLoadFailed: retry.restart()
         onLoaded: {
-            try { root.data = JSON.parse(text()); } catch (e) { console.warn("apgo: bad keys.json", e); }
+            try { root.data = JSON.parse(text()); } catch (e) { console.warn("arpeggio: bad keys.json", e); }
         }
     }
 }

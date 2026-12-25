@@ -1,7 +1,7 @@
-// apgo popup · draws the leader menu; Hyprland submaps (apgo.lua) own the keys.
+// arpeggio popup · draws the leader menu; Hyprland submaps (init.lua) own the keys.
 // Follows `submap>>arp/w/…` events: pill (path) at once, panel after Tree.delay ms. Bottom-centre frosted float.
-// IPC (qs ipc -p <this dir> call apgo …): ran <path> · fail <desc> <msg> · search · hide · sheet (M-/ key sheet toggle) · colors (debug: mode + palette)
-// Run: qs -p <apgo>/shell -d  (apgo.lua starts it on first leader press)
+// IPC (qs ipc -p <this dir> call arpeggio …; target apgo works too): ran <path> · fail <desc> <msg> · search · hide · sheet (M-/ key sheet toggle) · colors (debug: mode + palette)
+// Run: qs -p <this dir> -n -d  (init.lua starts it at login and on the leader key)
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -25,7 +25,7 @@ ShellRoot {
 
     function hypr(src) { Quickshell.execDetached(["hyprctl", "dispatch", src]); }
     function lstr(s) { return "[==[" + s + "]==]"; }
-    function run(p) { hypr("function() apgo.run(" + lstr(p) + ") end"); }
+    function run(p) { hypr("function() arpeggio.run(" + lstr(p) + ") end"); }
     function enter(p) { hypr("hl.dsp.submap(" + lstr(p ? "arp/" + p : "arp") + ")"); }
     function pick(n) {
         if (n.kids) enter(n.p);
@@ -56,8 +56,7 @@ ShellRoot {
         }
     }
 
-    IpcHandler {
-        target: "apgo"
+    component Ipc: IpcHandler {
         function ran(p: string): void {
             const n = Tree.at(p.split("/"));
             if (n?.chord) root.flash("␣ " + p.split("/").join(" ") + "  →  " + n.d + "   ·   faster: " + n.chord, false);
@@ -75,6 +74,9 @@ ShellRoot {
         function colors(): string { return "mode=" + Theme.mode + " keys=" + Object.keys(Theme.c).length + " base=" + Theme.base + " fg=" + Theme.fg; }
     }
 
+    Ipc { target: "arpeggio" }
+    Ipc { target: "apgo" }
+
     Sheet { id: sheetWin; open: root.sheetOpen; onDismiss: root.sheetOpen = false }
 
     PanelWindow {
@@ -85,7 +87,7 @@ ShellRoot {
         implicitHeight: stack.height + 48
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "apgo:popup"
+        WlrLayershell.namespace: "arpeggio:popup"
         WlrLayershell.keyboardFocus: root.searching ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         mask: Region { item: stack }
 

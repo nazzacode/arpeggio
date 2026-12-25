@@ -1,4 +1,4 @@
-// frosted card: translucent DMS surface over Hyprland blur (layer rule ^apgo:.*$), thin rim
+// frosted card: translucent surface over Hyprland blur (layer rule ^arpeggio:.*$), thin rim
 import QtQuick
 
 Rectangle {

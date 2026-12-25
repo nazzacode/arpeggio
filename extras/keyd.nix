@@ -1,5 +1,5 @@
 # NixOS module · tap Super alone = leader. keyd turns a lone Super tap (released < 200 ms, no other
-# key) into F13; Hyprland sees keysym XF86Tools → bind it to apgo.open(). Hold Super = Super as before.
+# key) into F13; Hyprland sees keysym XF86Tools → bind it to the leader (setup{ leader = { …, "XF86Tools" } }). Hold Super = Super as before.
 # Check live: `sudo keyd monitor`.
 { ... }:
 {

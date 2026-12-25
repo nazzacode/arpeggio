@@ -1,86 +1,130 @@
-# apgo
+# Arpeggio
 
-A leader key for Hyprland. Tap Super, then type a few letters to run anything on the desktop.
+A leader key for Hyprland: tap Super, type a letter or two, and run anything on the desktop. If you forget the letters, wait and the menu shows them.
 
-The name is short for *arpeggio*: the notes of a chord played one after another. `Super+Shift+s` is a chord; `␣ c r` is the same command as an arpeggio, and it reads as a phrase: *capture, region*.
-
-Part of [YOTLAND OS](https://github.com/nazzacode), a keyboard-driven Linux desktop.
-
-## How it works
-
-- Tap Super on its own (or bind any key to `apgo.open()`). A small pill appears.
-- Type letters to walk a menu tree: `o b` opens the browser, `w f` toggles fullscreen.
-- Pause and the full panel opens, listing the next keys alphabetically.
-- Each entry shows its direct bind, so the menu teaches you the faster chord.
-- `/` searches every entry by name and alias. A command that fails shows a red pill.
-- Every run is logged. `apgo-stats` shows what you use most, so you can reshape the tree around it.
-
-## Philosophy
-
-Borrowed from Emacs: which-key and the Spacemacs `SPC` leader.
-
-- **Discoverable.** Nothing has to be memorised first; the next choices appear when you hesitate.
-- **Mnemonic.** Letters follow meaning: the role key first, then the first letter, then a capital, then the second letter.
-- **Teaches chords.** Frequent commands graduate from menu paths to muscle memory.
-- **Shaped by use.** The usage log, not guesswork, decides what goes near the root.
-- **One file.** The whole menu is `tree.lua`. Save and reload; no rebuild.
-
-## Requirements
-
-- Hyprland 0.56+ with a **Lua** config (`hyprland.lua`). apgo builds its menus as Hyprland submaps.
-- [Quickshell](https://quickshell.outfoxxed.me) (`qs`) for the popup.
-- Optional: [DankMaterialShell](https://github.com/AvengeMedia/DankMaterialShell). The popup takes its colours from DMS's `dms-colors.json` and follows its dark/light mode.
-- Optional: [keyd](https://github.com/rvaiya/keyd), to make a lone tap of Super the leader (see `extras/`).
+<!-- demo: tap Super, `w`, `f`; then pause at `w` and the panel opens (docs/demo.gif) -->
+![The window menu open at the bottom of the screen](docs/menu.png)
 
 ## Install
 
+You need Hyprland 0.56 or newer with a Lua config, and [Quickshell](https://quickshell.org) (the `qs` command).
+
 ```sh
-git clone https://github.com/nazzacode/apgo ~/.config/apgo
+git clone https://github.com/nazzacode/arpeggio ~/.config/hypr/arpeggio
+echo 'require("arpeggio").setup({ terminal = "foot" })' >> ~/.config/hypr/hyprland.lua
 ```
 
-In `hyprland.lua`:
+Hyprland reloads by itself. Press `Super+Space`, then `w`, and wait a moment.
+
+<details><summary>Nix</summary>
+
+```nix
+# flake inputs
+arpeggio.url = "github:nazzacode/arpeggio";
+
+# Home Manager
+imports = [ inputs.arpeggio.homeModules.default ];
+programs.arpeggio.enable = true;   # links ~/.config/hypr/arpeggio and installs Quickshell
+```
+
+The `require` line still goes in your `hyprland.lua`.
+</details>
+
+### Tap Super alone
+
+`Super+Space` works out of the box. To use a lone tap of Super instead, [keyd](https://github.com/rvaiya/keyd) can turn that tap into a spare key. Holding Super stays normal.
+
+1. Copy `extras/keyd.conf` to `/etc/keyd/default.conf` and start keyd. On NixOS, import `arpeggio.nixosModules.tap-super`.
+2. Add the spare key as a second leader:
 
 ```lua
--- load the engine; ctx is passed through to tree.lua (add whatever your tree needs)
-dofile(os.getenv("HOME") .. "/.config/apgo/apgo.lua")({ terminal = "foot" }).apply({ delay = 250 })
-
--- leader on Super+Space, and on a lone Super tap if you use extras/keyd.conf
-hl.bind("SUPER + space", function() apgo.open() end)
-hl.bind("XF86Tools", function() apgo.open() end)
-
--- start the popup with the session, and let Hyprland blur it
-hl.on("hyprland.start", function() hl.exec_cmd("qs -p " .. os.getenv("HOME") .. "/.config/apgo/shell -n -d") end)
-hl.layer_rule({ name = "apgo-glass", match = { namespace = "^apgo:.*$" }, blur = true, ignore_alpha = 0.05 })
+require("arpeggio").setup({ terminal = "foot", leader = { "SUPER + space", "XF86Tools" } })
 ```
 
-Optional `ctx` keys: `dir` (install path, default: where `apgo.lua` lives), `tree` (path to your tree file), `state_dir` (default `$XDG_STATE_HOME/apgo`).
+## Use
 
-## The tree
+- The pill at the bottom shows where you are. The full menu opens after a short wait.
+- `Backspace` goes up a level. `Escape`, or any key the menu does not use, closes it.
+- `/` searches every entry by name, alias and menu.
+- `.` repeats the last action.
+- A menu marked `↻` is sticky: it stays open so you can press `k k k` for volume.
+- If an entry also has a direct shortcut, the menu shows it, and running the entry reminds you of it.
+- If a command fails, the pill turns red and shows the first line of the error.
+
+## Your menu
+
+Copy the starting menu and edit the copy. It is used instead of the bundled one, and updates never touch it.
+
+```sh
+cp ~/.config/hypr/arpeggio/tree.lua ~/.config/hypr/arpeggio-tree.lua
+```
 
 ```lua
-{ key, desc, kids | action, chord = "M-f", alias = "search words", sticky = true }
+{ "w", "window", {
+  { "f", "fullscreen", hl.dsp.window.fullscreen({ action = "toggle" }), chord = "M-f" },
+  { "R", "restart app", h.app("restart"), alias = "relaunch" },
+} },
+{ "m", "music", { { "k", "louder", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+" } }, sticky = true },
 ```
 
-- `action`: a shell command string, a Lua function, or an `hl.dsp.*` dispatcher.
-- `key`: as typed: `"w"`, `"W"`, `"/"`, `"Tab"`, `"space"`, `"Return"`.
-- `chord`: the direct bind for the same action, in Emacs notation (`M` = Super, `S` = Shift, `C` = Ctrl, `A` = Alt). Shown as a hint.
-- `sticky`: the group stays open after a run (volume, brightness).
+An entry is `{ key, name, action }`; a menu has a list where the action would be.
 
-`tree.lua` is a small starting menu. `examples/nathanos-tree.lua` is the full tree from the author's desktop (138 entries); it expects helpers from that config, so read it for ideas rather than loading it as is.
-
-## Pieces
-
-| Path | What |
+| Field | Meaning |
 |---|---|
-| `apgo.lua` | Engine: tree → Hyprland submaps (`arp`, `arp/w`, …), runs leaves, writes popup data |
-| `tree.lua` | Your menu |
-| `shell/` | Quickshell popup, plus an optional key sheet (`call apgo sheet`) that reads `$XDG_STATE_HOME/apgo/keys.json` if your config writes one. Draws only; Hyprland owns the keys |
-| `bin/apgo-run` | Runs shell leaves; a non-zero exit within 1.5 s shows in the popup and `journalctl -t apgo` |
-| `bin/apgo-stats [days]` | Most-used paths from the usage log |
-| `extras/keyd.conf`, `extras/keyd.nix` | Lone Super tap → F13 (`XF86Tools`) |
+| key | as typed: `"w"`, `"W"`, `"/"`, `"Tab"`, `"space"`, `"Return"` |
+| action | a shell command, a Lua function, or a Hyprland dispatcher (`hl.dsp.*`) |
+| `chord` | the direct shortcut for the same thing, shown as a hint. `M` Super, `S` Shift, `C` Ctrl, `A` Alt. You still bind it yourself |
+| `alias` | extra words for search |
+| `sticky` | on a menu: stay open after each key |
 
-IPC: `qs ipc -p <dir>/shell call apgo search|hide|sheet`. From Lua: `apgo.open()`, `apgo.run("w/f")`.
+The tree is a function of `(ctx, h)`. `ctx` is whatever you passed to `setup`. `h` has three helpers:
 
-## Licence
+- `h.autokey({ { "firefox", "firefox" }, { "files", "nautilus" } })` picks the keys by rule: the first letter, then its capital, then the next letter. Earlier entries win, so adding to the end never moves a key you have learnt.
+- `h.app("quit" | "restart" | "kill")` acts on the whole focused app, not one window.
+- `h.again` repeats the last action.
 
-MIT
+`examples/full-tree.lua` is a bigger menu for a desktop running DankMaterialShell.
+
+## Options
+
+All optional, passed to `setup`.
+
+| Option | Default | |
+|---|---|---|
+| `leader` | `{ "SUPER + space" }` | keys that open the menu |
+| `delay` | `500` | ms before the full menu appears; `0` for at once |
+| `tree` | see above | path, table or function |
+| `theme` | DankMaterialShell colours if present, else dark | `{ accent, base, fg, fg2, dim, bad, mono, ui, size }` |
+| `keys` | the tree's chords | rows for the key sheet; `false` to write your own `keys.json` |
+| `state_dir` | `~/.local/state/arpeggio` | usage log and the data the popup reads |
+| `popup`, `rules` | `true` | `false` to start the popup, or set its blur rule, yourself |
+
+From Lua: `arpeggio.open()`, `arpeggio.open("w")`, `arpeggio.run("w/f")`, `arpeggio.search()`, `arpeggio.sheet()` (a list of every shortcut). `apgo` is a short name for the same table.
+
+`bin/arpeggio-stats 30` lists what you used most in the last 30 days, which tells you what deserves a direct shortcut.
+
+## Why
+
+Shortcuts are fast but have to be memorised. Menus are easy to find but slow. Emacs' which-key showed that one thing can be both: type the letters if you know them, hesitate if you don't, and the menu slowly makes itself unnecessary.
+
+The name: `Super+Shift+S` is a chord. `Super`, `c`, `r` is the same thing with the notes played one after another, an arpeggio.
+
+## How it works
+
+Every menu is a Hyprland submap, so Hyprland handles the keys and nothing can lag or miss a letter. The popup only listens to Hyprland's submap events and draws. If it is not running, the keys still work.
+
+| Path | |
+|---|---|
+| `init.lua` | tree → submaps, runs entries, writes the popup's data |
+| `tree.lua` | the starting menu |
+| `shell/` | the popup and key sheet (Quickshell) |
+| `bin/` | `arpeggio-run` (reports failed commands), `arpeggio-app`, `arpeggio-stats` |
+| `tests/` | `lua tests/engine_test.lua .`, or `nix flake check` |
+
+If something is wrong: `journalctl --user -t arpeggio` has failed commands, and `qs log -p ~/.config/hypr/arpeggio/shell` has the popup's log.
+
+## Credits
+
+[which-key](https://github.com/justbur/emacs-which-key) and Spacemacs' `SPC` leader, [wlr-which-key](https://github.com/MaxVerevkin/wlr-which-key). Part of Yotland, a keyboard-driven desktop.
+
+MIT.

@@ -1,12 +1,12 @@
 pragma Singleton
-// apgo.json (written by apgo.lua on every Hyprland reload): { delay, tree: [{ k, d, p, chord?, alias?, sticky?, kids? }] }
+// tree.json (written by init.lua on every Hyprland reload): { theme?, delay, tree: [{ k, d, p, chord?, alias?, sticky?, kids? }] }
 import QtQuick
 import Quickshell
 import Quickshell.Io
 
 Singleton {
     id: root
-    readonly property string file: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/apgo/apgo.json"
+    readonly property string file: (Quickshell.env("ARPEGGIO_STATE") || (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/arpeggio") + "/tree.json"
     property var data: ({ delay: 500, tree: [] })
     readonly property int delay: data.delay
     readonly property var root_: ({ d: "leader", kids: data.tree })
@@ -42,12 +42,16 @@ Singleton {
             .slice(0, 16).map(x => x.n);
     }
 
+    // missing at start (fresh state dir) → inotify has nothing to watch; poll until it appears
+    Timer { id: retry; interval: 1000; onTriggered: view.reload() }
     FileView {
+        id: view
         path: root.file
         watchChanges: true
         onFileChanged: reload()
+        onLoadFailed: retry.restart()
         onLoaded: {
-            try { root.data = JSON.parse(text()); } catch (e) { console.warn("apgo: bad apgo.json", e); }
+            try { root.data = JSON.parse(text()); } catch (e) { console.warn("arpeggio: bad tree.json", e); }
         }
     }
 }
