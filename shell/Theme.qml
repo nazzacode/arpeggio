@@ -3,19 +3,29 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "ink.js" as Ink
 
 Singleton {
     id: root
     property var c: ({})
     property string mode: ""
     readonly property var own: Tree.data.theme ?? ({})
-    readonly property color accent: own.accent ?? c.primary ?? "#42a5f5"
+    // text colours are nudged until they read on the card over anything: ink.js
+    readonly property real tint: Ink.tint(Tree.data.glass ?? 0.5) // setup{ glass = 0 … 1 }
+    readonly property var grounds: Ink.grounds(base, tint, rawFg)
+    function read(c) { const x = Ink.legible(c, grounds); return Qt.rgba(x.r, x.g, x.b, 1); }
+    readonly property color rawFg: own.fg ?? c.on_surface ?? "#e0e2e8"
+    readonly property color rawAccent: own.accent ?? c.primary ?? "#42a5f5"
+    readonly property color rawFg2: own.fg2 ?? c.on_surface_variant ?? "#c2c7cf"
+    readonly property color rawDim: own.dim ?? c.outline ?? "#8c9199"
+    readonly property color rawBad: own.bad ?? c.error ?? "#f2b8b5"
+    readonly property color accent: read(rawAccent)
     readonly property color base: own.base ?? c.surface_container ?? "#101418"
-    readonly property color fg: own.fg ?? c.on_surface ?? "#e0e2e8"
-    readonly property color fg2: own.fg2 ?? c.on_surface_variant ?? "#c2c7cf"
-    readonly property color dim: own.dim ?? c.outline ?? "#8c9199"
+    readonly property color fg: read(rawFg)
+    readonly property color fg2: read(rawFg2)
+    readonly property color dim: read(rawDim)
     readonly property color edge: own.edge ?? c.outline_variant ?? "#42474e"
-    readonly property color bad: own.bad ?? c.error ?? "#f2b8b5"
+    readonly property color bad: read(rawBad)
     readonly property string mono: own.mono ?? "JetBrainsMono Nerd Font"
     readonly property string ui: own.ui ?? "Inter"
     readonly property color soft: Qt.tint(fg2, Qt.rgba(fg.r, fg.g, fg.b, 0.5)) // second voice on text-heavy cards

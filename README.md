@@ -47,7 +47,7 @@ require("arpeggio").setup({ terminal = "foot", leader = { "SUPER + space", "XF86
 - `/` searches every entry by name, alias and menu.
 - `.` repeats the last action.
 - A menu marked `↻` is sticky: it stays open so you can press `k k k` for volume.
-- If an entry also has a direct shortcut, the menu shows it, and running the entry reminds you of it.
+- If an entry also has a direct shortcut, the menu shows it, and running the entry reminds you of it. The shortcut works while a menu is open too.
 - `arpeggio.sheet()` opens a cheat sheet. Type to filter it. With only a few direct shortcuts it lists the menus; as you add shortcuts it shows those, and `Tab` draws them on a keyboard. Bind it: `hl.bind("SUPER + slash", function() arpeggio.sheet() end)`.
 - If a command fails, the pill turns red and shows the first line of the error.
 
@@ -73,7 +73,7 @@ An entry is `{ key, name, action }`; a menu has a list where the action would be
 |---|---|
 | key | as typed: `"w"`, `"W"`, `"/"`, `"Tab"`, `"space"`, `"Return"` |
 | action | a shell command, a Lua function, or a Hyprland dispatcher (`hl.dsp.*`) |
-| `chord` | the direct shortcut for the same thing, shown as a hint. `M` Super, `S` Shift, `C` Ctrl, `A` Alt. You still bind it yourself |
+| `chord` | the direct shortcut for the same thing, shown as a hint. `M` Super, `S` Shift, `C` Ctrl, `A` Alt. While a menu is open it runs the entry; for the rest of the time you still bind it yourself |
 | `alias` | extra words for search |
 | `sticky` | on a menu: stay open after each key |
 
@@ -95,11 +95,12 @@ All optional, passed to `setup`.
 | `delay` | `500` | ms before the full menu appears; `0` for at once |
 | `tree` | see above | path, table or function |
 | `theme` | DankMaterialShell colours if present, else dark | `{ accent, base, fg, fg2, dim, bad, mono, ui, size }` |
+| `glass` | `0.5` | how solid the menu is: `0` clearest, `1` solid. Text colours adjust so they stay readable |
 | `keys` | the tree's chords | rows for the key sheet; `false` to write your own `keys.json` |
 | `state_dir` | `~/.local/state/arpeggio` | usage log and the data the popup reads |
 | `popup`, `rules` | `true` | `false` to start the popup, or set its blur rule, yourself |
 
-From Lua: `arpeggio.open()`, `arpeggio.open("w")`, `arpeggio.run("w/f")`, `arpeggio.search()`, `arpeggio.sheet()`. `apgo` is a short name for the same table.
+From Lua: `arpeggio.open()`, `arpeggio.open("w")`, `arpeggio.run("w/f")`, `arpeggio.search()`, `arpeggio.sheet()`, `arpeggio.glass(0.8)` (until the next reload). `apgo` is a short name for the same table.
 
 `bin/arpeggio-stats 30` lists what you used most in the last 30 days, which tells you what deserves a direct shortcut.
 
@@ -119,7 +120,7 @@ Every menu is a Hyprland submap, so Hyprland handles the keys and nothing can la
 | `tree.lua` | the starting menu |
 | `shell/` | the popup and key sheet (Quickshell) |
 | `bin/` | `arpeggio-run` (reports failed commands), `arpeggio-app`, `arpeggio-stats` |
-| `tests/` | `lua tests/engine_test.lua .`, or `nix flake check` |
+| `tests/` | `lua tests/engine_test.lua .`, or `nix flake check` for all of them |
 
 If something is wrong: `journalctl -t arpeggio` has failed commands, and `qs log -p ~/.config/hypr/arpeggio/shell` has the popup's log.
 

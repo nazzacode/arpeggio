@@ -140,7 +140,7 @@ ShellRoot {
                 radius: height / 2
                 width: line.width + 32
                 height: line.height + 12
-                border.color: root.toast && root.bad && !root.open ? Qt.rgba(Theme.bad.r, Theme.bad.g, Theme.bad.b, 0.6) : Qt.rgba(1, 1, 1, 0.10)
+                border.color: root.toast && root.bad && !root.open ? Qt.rgba(Theme.bad.r, Theme.bad.g, Theme.bad.b, 0.6) : Theme.wash(0.10)
                 Row {
                     id: line
                     x: 16; y: 6

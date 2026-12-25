@@ -5,7 +5,7 @@
 --
 -- Submaps: "arp" = root, "arp/w" = window, "arp/w/x" … Leaves run through A.run(path), so keys, clicks and
 -- search share one path: reset submap → action → tell the popup (teach the chord) · failures → popup + notification.
--- opts are passed to your tree as ctx. Ours: leader, delay, tree, keys, theme, state_dir, dir, popup, rules (README).
+-- opts are passed to your tree as ctx. Ours: leader, delay, tree, keys, theme, glass, state_dir, dir, popup, rules (README).
 local HOME = os.getenv("HOME")
 local xdg = function(var, default)
   local x = os.getenv(var)
@@ -124,6 +124,17 @@ local function fold(rows)
   return out
 end
 
+-- "M-S-x" → the key string Hyprland binds, "SUPER + SHIFT + x"; nil if it is not one key ("M-, / ." is two)
+local MOD = { M = "SUPER", S = "SHIFT", C = "CTRL", A = "ALT" }
+M.chordkey = function(chord)
+  local mods, rest = {}, tostring(chord or "")
+  while rest:match("^[MSCA]%-.") do mods[#mods + 1] = MOD[rest:sub(1, 1)]; rest = rest:sub(3) end
+  local key = XKB[rest] or (#rest == 1 and rest:lower()) or (rest:match("^%u[%w_]+$") and rest)
+  if not key or (#mods == 0 and #rest == 1) then return nil end
+  mods[#mods + 1] = key
+  return table.concat(mods, " + ")
+end
+
 -- key sheet rows from the tree's chords: one group per menu. "M-S-f" → { mods = "M-S", key = "f" }
 M.chords = function(tree)
   local rows = {}
@@ -211,6 +222,18 @@ M.new = function(ctx)
   A.search = function() hl.exec_cmd(A.ensure); hl.exec_cmd(ipc("search")) end
   A.sheet = function() hl.exec_cmd(A.ensure); hl.exec_cmd(ipc("sheet")) end
 
+  -- a submap hides your normal binds, so the shortcuts the menu prints are bound in every menu: { { key, path }, … }
+  local chords = {}
+  local function collect(nodes, prefix)
+    for _, n in ipairs(nodes) do
+      local p = join(prefix, n[1])
+      local key = M.chordkey(n.chord)
+      if M.isgroup(n) then collect(n[3], p)
+      elseif key and index[p] == n then chords[#chords + 1] = { key, p } end
+    end
+  end
+  collect(A.tree, "")
+
   local function define(prefix, parent, nodes, sticky)
     hl.define_submap(prefix == "" and "arp" or ("arp/" .. prefix), function()
       local used = {}
@@ -229,8 +252,17 @@ M.new = function(ctx)
       end
       -- unknown key closes, so you're never trapped. Not `catchall`: in Hyprland it fires alongside
       -- the specific bind, so every key would also close the menu.
+      local bound = { Escape = true, BackSpace = true }
+      for k in pairs(used) do bound[M.hkey(k)] = true end
+      for _, c in ipairs(chords) do
+        local key, p = c[1], c[2]
+        if not bound[key] then
+          bound[key] = true
+          hl.bind(key, function() A.run(p, sticky and p:match("^(.*)/") == prefix) end, { description = index[p][2] })
+        end
+      end
       for _, k in ipairs(PRINTABLE) do
-        if not used[k] then hl.bind(M.hkey(k), hl.dsp.submap("reset")) end
+        if not bound[M.hkey(k)] then hl.bind(M.hkey(k), hl.dsp.submap("reset")) end
       end
     end)
     for _, n in ipairs(nodes) do
@@ -241,8 +273,11 @@ M.new = function(ctx)
   A.apply = function(opts)
     opts = opts or {}
     define("", nil, A.tree)
-    write(STATE, "tree.json", enc({ delay = opts.delay or ctx.delay or 500, tree = M.view(A.tree), theme = ctx.theme,
-      leader = type(ctx.leader) == "table" and ctx.leader[1] or ctx.leader }) .. "\n")
+    A.glass = function(level) -- also live: the popup watches the file
+      write(STATE, "tree.json", enc({ delay = opts.delay or ctx.delay or 500, tree = M.view(A.tree), theme = ctx.theme, glass = level,
+        leader = type(ctx.leader) == "table" and ctx.leader[1] or ctx.leader }) .. "\n")
+    end
+    A.glass(ctx.glass)
     if ctx.keys ~= false then write(STATE, "keys.json", enc({ kb = ctx.kb or "us", rows = ctx.keys or M.chords(A.tree) }) .. "\n") end
     if not exists(LOG) then os.rename(STATE .. "/apgo-usage.log", LOG) end -- history from before the rename
     arpeggio = A -- global: popup clicks and search call arpeggio.run("w/f") through hyprctl dispatch

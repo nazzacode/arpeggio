@@ -13,7 +13,7 @@ Item {
     Rectangle {
         anchors.fill: parent; anchors.margins: -1; anchors.leftMargin: -6; anchors.rightMargin: -6
         radius: 5
-        color: Qt.rgba(1, 1, 1, ma.containsMouse || e.hot ? 0.07 : 0)
+        color: Theme.wash(ma.containsMouse || e.hot ? 0.08 : 0)
     }
     Row {
         id: row
@@ -41,7 +41,7 @@ Item {
             text: Tree.plain(e.node.chord)
             leftPadding: 4
             font { family: Theme.mono; pixelSize: Theme.size - 3 }
-            color: Qt.rgba(Theme.dim.r, Theme.dim.g, Theme.dim.b, 0.65)
+            color: Theme.dim
             anchors.baseline: desc.baseline
         }
     }

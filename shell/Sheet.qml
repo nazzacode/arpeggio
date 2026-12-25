@@ -52,7 +52,7 @@ PanelWindow {
 
     Glass {
         id: card
-        tint: 0.88
+        tint: Math.max(0.88, Theme.tint)
         anchors.centerIn: parent
         width: 1180 * w.u
         height: body.y + body.height + foot.height + 34 * w.u

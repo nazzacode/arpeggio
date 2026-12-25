@@ -40,6 +40,9 @@
         engine = pkgs.runCommand "arpeggio-engine-test" { nativeBuildInputs = [ pkgs.lua5_5 ]; } ''
           lua ${self}/tests/engine_test.lua ${self} && touch $out
         '';
+        ink = pkgs.runCommand "arpeggio-ink-test" { nativeBuildInputs = [ pkgs.quickjs ]; } ''
+          (sed 1d ${self}/shell/ink.js; cat ${self}/tests/ink_test.js) > t.js; qjs t.js && touch $out
+        '';
         # the README's hyprland.lua, parsed by the real Hyprland
         config = pkgs.runCommand "arpeggio-verify-config" { nativeBuildInputs = [ pkgs.hyprland ]; } ''
           export HOME=$PWD XDG_RUNTIME_DIR=$PWD; mkdir -p .config/hypr
